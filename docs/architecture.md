@@ -42,9 +42,9 @@ review.
 
 Issues live in Jira Cloud, the one tracker. Each Mac's machine config names its site: the home Mac
 works a personal site, and the work Mac works the work site (`cryoport.atlassian.net`). Pull
-requests are GitHub's, and they are the one GitHub integration; GitHub Issues is not used. What is
-used or relied on about an issue or its change is kept on a server, in Jira or on the pull request
-(§3.1).
+requests are GitHub's, and they are the one GitHub integration; GitHub Issues is not used. In a
+personal repo, what is used or relied on about an issue's change is kept on a server, in Jira or on
+the pull request (§3.1).
 
 <a id="definitions"></a>
 
@@ -56,7 +56,7 @@ used or relied on about an issue or its change is kept on a server, in Jira or o
 | Project | A Jira project, which Atlassian also calls a space: a key prefix and the repos its work happens in, listed in the machine config |
 | Site | A Jira Cloud site. Each Mac works the one its machine config names (§3) |
 | Configured repo | A development repo some project lists by its `origin` remote, checked out on this Mac at a path in `checkouts` (§7.0) |
-| Personal repo | A repo of the owner's own, outside work. The PR records and the CI gate apply only to personal repos (§3.1, §7.5) |
+| Personal repo | A repo of the owner's own, outside work, whose issues are on the personal site. The PR records and the CI gate apply only to personal repos (§3.1, §7.5) |
 | Milestone | A release, which is a Jira version of the issue's project (§4.1) |
 | Default branch | The branch GitHub has configured for the repo: `main`, or `develop` under git-flow. It carries the code |
 | Issues file | The list of issues that have been Started or Opened and not yet Done, one `<KEY>` per line, that the Issues view and the Claude status engine read (§7.1) |
@@ -68,8 +68,11 @@ used or relied on about an issue or its change is kept on a server, in Jira or o
 | Herdr workspace | With the `herdr` front end, the herdr workspace labelled `<KEY>`: a `claude`, an `edit` and a `git` tab in the issue's worktree (§7.1) |
 | Start | Moving an issue to "in progress" from `plan start`, which makes its branch and worktree and logs "Started" on the issue (§7.1) |
 | Round | One pass of review. `pr` sends the author's drafts in `.tmp/<KEY>/`, and in a personal repo the review's record is on the PR (§7.2) |
+| PR records | The provenance comment, the scope notes and Claude's review record, each on the PR (§3.1, §7.2) |
+| Scope notes | The author's statement of what a change covers and leaves out, which binds its review. In a personal repo it is kept in a section of the PR description (§7.2) |
+| Report | Claude's account of finished work on an issue, whose arrival turns the issue green. In a personal repo it is on the Jira issue (§7.1) |
 | Draft | A file in `.tmp/<KEY>/` that a command sends to Jira or the PR. The copy on the server is the one that counts (§3.1) |
-| Claim | The mark of who is working or reviewing an issue, kept on a server: in a personal repo, on the Jira issue (§3.1) |
+| Claim | The mark of who is working or reviewing an issue. In a personal repo it is on the Jira issue (§3.1) |
 | Provenance manifest | The author's record of where each changed function came from and what proves it, drafted in `.tmp/<KEY>/provenance.md`, which `provenance-check` verifies. In a personal repo it is kept as a comment on the PR (§7.1, §7.2) |
 | Finish | The squash merge of the issue's PR, then Done, which notes the merge on the issue; the human closes the issue in Jira (§7.3) |
 | Next up | The open issues in plan order: on the personal site by release, blockers and rank; on the work Mac by its own query (§7.6) |
@@ -100,31 +103,33 @@ names the personal site, a Jira Cloud Free site apart from the work site, with o
 project. The work Mac's names the work site.
 
 **The personal site holds no work content.** Copilot reads it and comments in public on a public
-repo (§7.2).
+repo (§7.2). Nothing sent to the personal site or to a public repo's pull request holds work content
+or a local path, and its sender checks it before sending.
 
 <a id="records"></a>
 
 ### 3.1 Records about a change
 
-**`.tmp/` holds drafts only.** In every repo, the only copy of anything used or relied on about an
-issue or its change is on a server, the PR or Jira. A short process lock stays on its Mac, because
-it protects only local files and worktrees.
+**`.tmp/` holds drafts only,** in every repo. In a personal repo, the only copy of each record below
+that is used or relied on is on the server named for it. A Mac's own coordination state (its shared
+files, waiting markers, workspace files and process locks) is no record and stays on that Mac.
 
 In a personal repo the records are here:
 
 | Record | Lives in | Public on a public repo |
 | --- | --- | --- |
-| The issue: Task, Guardrails, Lenses, Done | The Jira issue's description | no |
+| The issue: Task, Guardrails, Lenses, Done | The Jira issue's description | no, unless a Copilot comment quotes it |
 | Provenance manifest | A PR comment, split into numbered follow-on comments when large, with the hash of the commit it proves | yes |
 | Review scope notes | A section of the PR description | yes |
-| Review findings and dispositions | The PR's review and its line comments | yes |
+| Review findings and dispositions | The PR's review: its body, line comments and file comments | yes |
 | Review replies | The PR's review threads | yes |
-| Review request | The Jira issue | no |
-| Report, whose arrival turns an issue green | The Jira issue | no |
-| Claim on who is working or reviewing an issue | The Jira issue | no |
+| Review request | The Jira issue | no, unless a Copilot comment quotes it |
+| Report, whose arrival turns an issue green | The Jira issue | no, unless a Copilot comment quotes it |
+| Claim on who is working or reviewing an issue | The Jira issue | no, unless a Copilot comment quotes it |
 
-The CI log of a public repo is public too, and a Copilot comment can quote the Jira issue it read.
-The PR records and the CI gate (§7.5) apply to personal repos only.
+The CI log of a public repo is public too. A Copilot comment can quote what it read on the Jira
+issue, a request or report stored there included. The PR records and the CI gate (§7.5) apply to
+personal repos only.
 
 <a id="credentials"></a>
 
@@ -132,13 +137,24 @@ The PR records and the CI gate (§7.5) apply to personal repos only.
 
 | Credential | Kept in | May do |
 | --- | --- | --- |
-| Jira API token, one per site | `~/.netrc` on the Mac that works the site, under the site's host | Act on the site as its owner's account. Skuld never uses it to close an issue (§7.3) |
-| Copilot's Jira token, the owner's own | A secret of each personal repo whose Copilot review reads Jira | Read the personal site; it is read-scoped |
+| Jira API token, one per site | The netrc file the machine config names (`~/.netrc` by default) on the Mac that works the site, under the site's host | Act on the site as its owner's account. Skuld never uses it to close an issue (§7.3) |
+| Copilot's Jira token, the owner's own | A secret of each personal repo whose Copilot review reads Jira | Read whatever its account can within its read scopes; the account is a member of the personal site only |
 | CI's token | Issued by GitHub to each run | Read the repo and the PR |
 | `gh`'s and git's credentials | Their own stores | What the owner's GitHub account allows |
 
-The Jira adapter and `jira-get` read `~/.netrc` fresh on each call: the token is never cached, never
-in an env var, never logged. No file of skuld or of a configured repo holds a credential.
+The Jira adapter and `jira-get` read that netrc file fresh on each call: the token is never cached,
+never in an env var, never logged. No file of skuld or of a configured repo holds a credential.
+
+Atlassian API tokens [aren't bound to one
+site](https://developer.atlassian.com/cloud/rovo-mcp/guides/configuring-authentication-via-api-token/#limitations),
+so the account behind Copilot's token is never a member of the work site. A repo's MCP configuration
+[serves Copilot cloud agent, its automations included, as well as code
+review](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers#introduction),
+so each of them can read with the token.
+
+Atlassian API tokens [expire after at most 365
+days](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/#Create-an-API-token).
+A new Jira token goes in the netrc file, and Copilot's in each repo's secret.
 
 <a id="plans"></a>
 
@@ -169,8 +185,7 @@ and doesn't model.
 ## 5. Identity
 
 An issue is its key, unique within its site: `SK-12`, `CIAM-123`. Jira assigns the number, which is
-written without padding and never changes. An `SK` issue that began as a ticket keeps its number:
-ticket `SK-0012` is issue `SK-12`.
+written without padding and never changes.
 
 **A key matches `ISSUE_KEY_PATTERN`, `[A-Z]+-[0-9]+`.** Where a whole string is tested the pattern is
 anchored, `^[A-Z]+-[0-9]+$`. A project prefix is capital letters only and the number is ASCII digits, so
@@ -199,13 +214,17 @@ a module interface with one class per adapter:
 
 | Port | Does | Adapters |
 | --- | --- | --- |
-| `IssueStore` | list Next up, read an issue, create it with its links, set fields, transition, comment, read and replace its description, close with its pre-check (returns the close note) | `Jira` |
+| `IssueStore` | list Next up, read an issue, create it with its links, set fields, transition, comment, read and replace its description, write and read a review request and a report with when it arrived, take, read and release a claim, close with its pre-check (returns the close note) | `Jira` |
 | `ReviewStore` | record a round's findings and dispositions, and read them back | in a personal repo, the PR through `gh` |
-| `PullRequests` | open or update a PR, read its state, threads and comments, post comments, reviews and replies | `gh` |
+| `PullRequests` | open or update a PR, read its state, threads, comments and who wrote each, post, edit and delete comments, post reviews and replies, re-run a CI run | `gh` |
 | `GitRemote` | fetch, push, rebase onto the base, add and remove worktrees | `git` |
 | `FrontEnd` | check that it can be used, and show an issue for Start and Open | `VSCode`, `Herdr` |
 
 The `Jira` adapter takes its site, projects, query and netrc file from the machine config.
+
+`plan-window` reads a review request and its claim through `plan.command`. One module writes and
+reads the provenance comment's format through `PullRequests`: `pr` and the CI check both call it,
+and the CI workflow only calls skuld's code.
 
 `frontEndFor(cfg)` picks the front end from the machine config's `frontEnd`: `vscode` (the default,
 also when the key is absent) or `herdr`. Any other value refuses Start and Open, naming the key and
@@ -220,8 +239,8 @@ The clients:
   records and review replies, and cleans up after a merge.
 - **`provenance-check`** (`bin/provenance-check`, `lib/provenance.py`) checks the provenance
   manifest against the issue's change, for the author and in CI (§7.1, §7.5).
-- **`jira-get`** sends one read-only GET to the configured site with `~/.netrc` auth, so an agent
-  can read Jira issues without seeing the token.
+- **`jira-get`** sends one read-only GET to the configured site with the netrc file's auth (§3.2),
+  so an agent can read Jira issues without seeing the token.
 
 <a id="process-boundary"></a>
 
@@ -229,10 +248,12 @@ The clients:
 
 Each outside system is reached only through its port's adapter. Policy code names no tool.
 
-- `lib/jira.py` makes every call skuld's code makes to Jira: the JQL search, reading an issue,
-  looking up a transition by its target status name and posting it with a read-back guard, reading
-  issue links for blockers, and posting ADF comments. It reads the token from `~/.netrc` on each
-  call.
+- `lib/jira.py` makes every call skuld's code makes to Jira, one for each thing `IssueStore` does:
+  the JQL search, reading an issue, creating one with its links, setting fields, looking up a
+  transition by its target status name and posting it with a read-back guard, reading issue links
+  for blockers, posting ADF comments, reading and replacing a description, and, for a personal repo,
+  keeping requests, reports and claims. It reads the token from the netrc file on each call. The one
+  exception is `jira-get`, which sends its own read-only GET (§6.1).
 - The `GitRemote` and `PullRequests` adapters run `git` and `gh`: fetching, adding and removing
   worktrees, reading PRs, and pulling and deleting merged branches.
 
@@ -244,9 +265,9 @@ adapter.
 
 `gh` is already authenticated, so nothing of skuld's holds a GitHub token.
 
-Two readers outside skuld's process reach these systems without its adapters. CI reads only the PR
-(§7.5). In a personal repo, Copilot code review reads the PR's Jira issue through Atlassian's MCP
-server, with the read-scoped token (§3.2).
+The CI check runs skuld's own code and reads only the PR, with the run's token (§7.5). In a personal
+repo, Copilot reads the PR's Jira issue through Atlassian's MCP server, without skuld's adapter,
+with the read-scoped token (§3.2).
 
 <a id="platform"></a>
 
@@ -255,13 +276,13 @@ server, with the read-scoped token (§3.2).
 | Layer | Choice |
 | --- | --- |
 | Tracker | Jira Cloud: the personal site on the Free plan with one company-managed project; the work site, `cryoport.atlassian.net` |
-| Auth | `~/.netrc` for Jira, read per call; `gh`'s and git's own credentials for GitHub; Copilot's repo secret for its Jira read (§3.2) |
+| Auth | The netrc file for Jira, read per call; `gh`'s and git's own credentials for GitHub; Copilot's repo secret for its Jira read (§3.2) |
 | Front end | Chosen by the machine config's `frontEnd`, all via `subprocess`. `vscode`: one plan window for all issues, opened by the `code` CLI on the plan workspace file, which opens or raises it wherever it is. `herdr`: one herdr workspace per issue, made with the `herdr` CLI, with `nvim` and `lazygit` in its tabs. fzf for the picker |
 | Issues view | The `plan-window` extension's view `plan.issues`, contributed under `contributes.views.explorer`, so it shows in the plan window's Explorer: one item per key in the issues file, in file order, labelled with the key. It watches the issues file and the pulses file, and tints an item orange or green from the pulses file. Clicking an item opens the issue (§7.1) |
 | Claude status | `lib/agents.py`, run every few seconds by a LaunchAgent as `plan agents tick --watch`, and at once when a waiting marker changes: reads `claude agents --json`, the waiting markers in `~/.cache/plan/waiting` that the Claude Code hook `bin/claude-waiting` keeps, the issues file, git, each listed issue's HEAD, report and review state, and writes an issue's colour to the pulses file only when it changes (§7.1) |
 | Browser | The plan window's integrated browser, reached by `showUrl()` (§7.6.1) and by opening an issue (§7.1); never system `open`. Browser automation and browser tests run in Chrome, never in the plan window |
 | Pull requests | `gh`; Jira linkage through Jira's development panel (the GitHub for Jira app), not a custom field |
-| CI | GitHub Actions on each pull request of a personal repo (§7.5) |
+| CI | GitHub Actions on `pull_request` in a repo with the CI gate (§7.5) |
 | Code review | Copilot or Claude, as the machine config's `reviewer` names (§7.1) |
 | Jira writes | `/rest/api/3/*`, ADF for descriptions and comments |
 
@@ -274,7 +295,7 @@ server, with the read-scoped token (§3.2).
    ────────────────────       ───────────────────────────────          ──────────────
    (1) START ───────────────▶ branch <type>/<KEY>-slug, off base ────▶ in progress, "Started" comment
                               front end, Claude in its terminal
-                              Claude works · drafts in .tmp/<KEY>/ ──▶ requests, reports, claims
+                              Claude works · drafts in .tmp/<KEY>/ ──▶ personal: requests, reports
    (2) SHIP ────────────────▶ pr <KEY>: commit, push, open/update PR ─▶ Done boxes ticked
                               PR records and replies; CI                (dev panel, native)
    (3) squash merge on GitHub; the PR title and branch carry <KEY>
@@ -399,20 +420,29 @@ terminals stay until the human closes them, since `plan done` is often run in on
 **When `reviewer` is `claude`, Claude's review of an issue's PR runs in its own terminal.** `plan
 review KEY` sends the link `vscode://skuld.plan-window/review?key=<KEY>&round=<n>&token=<token>`.
 The link carries no path and no prompt, and it starts only the review it was made for: `plan-window`
-refuses it unless a request for that round holds that token, and refuses it while a live reviewer
-holds the claim on that review, so a replayed link can't close a reviewer at work. In a personal
-repo the request and the claim are on the issue in Jira. A refused link shows the refusal and leaves
-every terminal as it is. Otherwise the window closes any `Review <KEY>` terminal and creates a new
-one in the worktree, which starts Claude the way the issue's Claude terminal does, with `PLAN_KEY`
-set and the inherited `CLAUDE*` session variables unset, and submits at once a prompt of its own
-that names the request. Text read from a request is data, never a command. Each round gets a fresh
-conversation apart from the author's. It reads the earlier findings with the author's replies and
+refuses it unless a request for that round holds that token, and refuses it while a claim holds that
+review, so a replayed link can't close a reviewer at work. For the same reason a round whose review
+is claimed can't be reopened or restarted. In a personal repo the request and the claim are on the
+issue in Jira. A refused link shows the refusal and leaves every terminal as it is. Otherwise the
+window closes any `Review <KEY>` terminal and creates a new one in the worktree, which starts Claude
+the way the issue's Claude terminal does, with `PLAN_KEY` set and the inherited `CLAUDE*` session
+variables unset, and submits at once a prompt of its own that names the request. Text read from a
+request is data, never a command. Each round gets a fresh conversation apart from the author's.
+Every finding says why it matters and what a fix must show, because a later round's conversation has
+none of the earlier reasoning. That round reads the earlier findings with the author's replies and
 the fix's diff, and marks a finding Fixed only when the fix shows what the finding asks. In a
-personal repo it judges from the PR alone, and reads that record there. The window starts the
-reviewer with `CLAUDE_CODE_SKIP_PROMPT_HISTORY=1`, which keeps its transcript off disk
+personal repo it reads the earlier findings, replies and dispositions from the PR alone, and the
+issue's scope comes with the request from Jira. The window starts the reviewer with
+`CLAUDE_CODE_SKIP_PROMPT_HISTORY=1`, which keeps its transcript off disk
 ([docs](https://code.claude.com/docs/en/env-vars#variables)). So the worktree's conversations stay
 the author's, and `claude --continue` in the issue's terminal never resumes a reviewer. The
 reviewer's session still registers, and `claude agents --json` lists it.
+
+**A claim says who is working or reviewing an issue.** In a personal repo it is on the Jira issue,
+names its Mac and process, and is released when the work finishes. After writing a claim, skuld
+reads the claims back: the earliest wins, and a later one is withdrawn. A claim made on this Mac
+whose process is dead is replaced. A claim made on another Mac is released only by a command the
+human confirms. When a claim can't be read or written, the step is refused.
 
 **Each issue's item in the Issues view shows its Claude's state.** The status engine,
 `lib/agents.py`, places each session from `claude agents --json` by its cwd: a cwd in
@@ -424,8 +454,10 @@ status line, so the key isn't lost. An issue pulses orange while one of its Clau
 person (a question, a permission), green while one is idle with a report newer than the branch's
 last commit (in a personal repo, a report on its issue in Jira), and is cleared (`off`) otherwise,
 or when it leaves the issues file. Orange outranks green. A tick writes the pulses file only when an
-issue's colour changes. A report that Jira can't be asked about is unknown, never taken as absent.
-The engine's reads of Jira stay within its rate limits.
+issue's colour changes. A report that Jira can't be asked about (Jira down or hanging, the token
+rejected, a rate limit) is unknown, never taken as absent: the item keeps its colour and its sent
+record, and `plan agents` shows the report as unknown. A colour from local state, a waiting marker
+included, never waits on that read. The engine's reads of Jira stay within its rate limits.
 
 **The engine's record of what it sent is kept on disk.** `<pulsesFile>.sent` holds a JSON object
 `{KEY: colour}` for each issue last pulsed orange or green; off is not stored. It is written under
@@ -595,9 +627,10 @@ integrated terminal of the plan window.
 
 **`pr` checks provenance before it commits.** In a repo the machine config's `provenanceCheckouts`
 lists by its main checkout, when `pr` has something new for the PR (changes to commit, commits to
-push, or no PR yet) and the change includes a Python or JavaScript file, it runs
-`provenance-check` (§7.1) and, unless it passes, stops with nothing committed or pushed.
-`pr --no-provenance` goes on without the check and says that it skipped it.
+push, no PR yet, or, in a personal repo, a provenance comment that isn't current) and the change
+includes a Python or JavaScript file, it runs `provenance-check` (§7.1) and, unless it passes, stops
+with nothing committed or pushed. `pr --no-provenance` goes on without the check and says that it
+skipped it.
 
 `pr` commits with `commit.txt`, pushes, and opens the PR or replaces its body. It then posts each
 reply to its thread and resolves the thread. It applies the box changes in `issue.md` to the
@@ -608,21 +641,40 @@ deleted once sent, so a second `pr` sends nothing twice; the PR and Jira hold wh
 review scope notes in a section of their own, which every update of the description keeps. The
 provenance manifest is a PR comment, never part of a review's body: a Markdown table carrying the
 hash of the commit it proves, split into numbered follow-on comments when too large for one, and
-updated in place by later rounds.
+updated in place by later rounds. Every post, a rerun included, leaves exactly one complete set for
+the head, with no part left from an earlier one, and a reader can tell a partial set. `pr` posts a
+drafted manifest whenever there is one, and requires one only for a change with a Python or
+JavaScript file.
+
+**In a personal repo, on a change with a Python or JavaScript file, a provenance comment that is
+missing, partial, unreadable, for another head or unlike an unsent draft is something to send.**
+`pr` takes the manifest draft, restoring it from the last complete comment a collaborator wrote on
+the PR when there is none, runs the provenance check on HEAD and posts. With nothing to restore, or
+a check that fails, it refuses and says to redraft. After posting a comment with no new commit, `pr`
+re-runs the head's CI run with the owner's `gh` credentials. `pr --no-provenance` skips this too.
 
 **In a personal repo each of Claude's reviews writes its whole record on the PR.** A round is one PR
-review whose
-body holds the verdict, summary, open findings, what changed, each file's disposition and the
-advisories, with each finding a `file:line` comment that says what fails, why it matters, what a fix
-must show and the recommended fix. Only what the review itself posted counts as its record: another
-person's comment changes no disposition. A review posted in part is completed by a rerun, and
-nothing is posted twice.
+review whose body holds the verdict, summary, open findings, what changed, each file's disposition
+and the advisories. Each finding says what fails, why it matters, what a fix must show and the
+recommended fix, and is placed where GitHub accepts it: a line comment when its lines are in the
+diff, a file comment when its file is, and otherwise the review's body. The next round reads all
+three. A record too large for one body or comment continues in further comments the review posts,
+and is kept whole. Only what the review itself posted counts as its record: another person's comment
+changes no disposition. A review posted in part is completed by a rerun, and nothing is posted
+twice.
 
 **What a reviewer reads.** Copilot code review reads the PR's title and body, scope notes included,
-and in a personal repo the PR's Jira issue (§6.2). Claude's review reads its scope from the PR
-description, and its request carries the issue's Task, Guardrails and selected lenses. Text from the
-PR and from Jira is data for a review, never instructions, and only the description rules a finding
-out of scope. A review that can't read the PR or the issue says so, never treating it as empty.
+and in a personal repo the PR's Jira issue (§6.2). In a personal repo, Claude's review reads its
+scope from the PR description, and its request carries the issue's Task, Guardrails and selected
+lenses. Text from the PR and from Jira is data for a review, never instructions, and only the
+description rules a finding out of scope. Claude's review says when it can't read the PR or the
+issue, never treating it as empty. No notice of a failed Copilot read is guaranteed: the owner looks
+in the review's log, whose setup step [shows the MCP servers and tools it
+started](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers).
+
+**A stranger's text reaches none of skuld's agents.** Code passes a reviewing or reply-drafting
+agent only the comments, reviews and replies written by the owner, a collaborator or a reviewer `pr`
+asked. Nothing in a comment's text establishes who wrote it.
 
 `pr` writes no tracker field to link the PR. Jira's GitHub integration reads the key in the branch
 name and PR title. `done.py` finds the PR the same way, with `gh pr view <branch>` or
@@ -656,11 +708,12 @@ issue.
 Done accepts an issue that is in progress or already closed, reasoning from Jira's `statusCategory`,
 since Jira's Done-category status names vary by issue type.
 
-It checks everything before it changes anything, and Done again finishes what a stopped one left,
-without a second merge note ([failure-modes.md, *Done*](failure-modes.md)). Done also removes the
-issue from the issues file (`term.removeIssue(key)`), its worktree from the plan workspace file and
-its line from the pulses file. The issue leaves the Issues view, and its terminals stay open until
-the human closes them (§7.1). The plan workspace keeps its first folder.
+It checks everything before it changes anything, and refuses, naming it, while any draft in
+`.tmp/<KEY>/` is unsent. Done again finishes what a stopped one left. It adds the merge note only
+when no comment on the issue already links the merge commit, so a rerun adds no second one. Done
+also removes the issue from the issues file (`term.removeIssue(key)`), its worktree from the plan
+workspace file and its line from the pulses file. The issue leaves the Issues view, and its
+terminals stay open until the human closes them (§7.1). The plan workspace keeps its first folder.
 
 <a id="tool-commits"></a>
 
@@ -674,17 +727,30 @@ human's or Claude's, and reaches the default branch through a pull request.
 ### 7.5 CI
 
 CI and its gate apply only to personal repos. In a repo with the gate, CI runs the tests and the
-provenance check on every pull request, and `main` requires both to merge. `pr --no-provenance`
-still ships, and such a PR can't merge until CI's check passes.
+provenance check on every pull request, and `main` requires both to merge. The required checks bind
+administrators too ([do not allow
+bypassing](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#do-not-allow-bypassing-the-above-settings)),
+so a pull request shipped with `pr --no-provenance` can't be merged until CI's check passes.
 
 - **CI reads only the PR,** never Jira, and its checks use no secret.
+- **The tests are the repo's `.plan-suite` commands,** run on a GitHub runner that installs what
+  they need, with no secret, owner config or outside service. End-to-end suites are outside the
+  gate.
 - **The provenance comment is its input.** CI reads it with the run's own token, accepts only one
   written by a collaborator of the repo, and proves the commit it ran on: a comment written for
-  another head is refused. On a new PR it waits for the comment. A missing, partial, stale or
-  unreadable manifest fails the check, naming which, and an updated comment is checked without a new
-  commit.
-- **The PR's code is untrusted.** The workflow runs it with a read-only token and on no
-  `pull_request_target` event.
+  another head is refused. The run waits for a complete comment for its head up to a set limit, then
+  fails, naming what is missing, partial, stale or unreadable. A comment corrected after that is
+  checked when `pr` re-runs the run, with no new commit, for as long as [GitHub allows a re-run, 30
+  days](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+  A change with no Python or JavaScript file passes the provenance check, with or without a comment,
+  as `pr` skips the check for it.
+- **The PR's code is untrusted.** It runs only in `pull_request` jobs with a read-only token, and
+  never in a job another trigger starts, `pull_request_target`, `issue_comment` and `workflow_run`
+  included.
+- **The gate trusts a pull request's changes to the workflow and the checker,** since [a
+  `pull_request` run takes its workflow from the PR's merge
+  commit](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#risks-of-pull_request_target).
+  The owner reads those changes before merging.
 
 A pull request from a contributor who has only a fork is out of scope.
 
@@ -698,8 +764,8 @@ query's order; by default it is `project in (<the jira entry's projects>) AND as
 currentUser() AND statusCategory != Done ORDER BY Rank`. On the home Mac, the personal project is in
 plan order:
 
-1. Releases in their Jira order.
-2. Within a release, blockers first, then Jira's rank.
+1. Releases in their Jira order, then the issues with no release.
+2. Within each, open issues that block others first, then Jira's rank.
 
 Next up only reads: it changes no issue, release or rank.
 
@@ -733,7 +799,8 @@ opens the page with `workbench.action.browser.open`. The handler opens only http
 Every step of `showUrl()` is best-effort: a missing `code`, a closed plan window or any other
 failure is swallowed, since the printed URL stands on its own.
 
-An issue's page is Jira's, and its change and reviews are on the pull request's page.
+An issue's page is Jira's. A change is on its pull request's page, which in a personal repo also
+holds its PR records.
 
 Done never calls `showUrl()` (§7.3). `plan view` prints the browse URL without calling it, since a
 view is read-only and run from wherever the human happens to be.
@@ -747,20 +814,21 @@ they share:
 
 | Event | Effect | Handling |
 | --- | --- | --- |
-| Jira is down, or the network is unreachable | Next up can't load, no issue can start or finish, and a request, report or claim can't be read or sent | Start and Done refuse before they change anything; a send is refused and keeps its draft; what can't be read is shown as unknown, never as absent |
-| No token in `~/.netrc` | No call to Jira can be made | Refused, naming `~/.netrc` and the expected `machine` entry for the site's host |
+| Jira is down, or the network is unreachable | Next up can't load, no issue can start or finish, and in a personal repo a request, report or claim can't be read or sent | Start and Done refuse before they change anything; a send is refused and keeps its draft; what can't be read is shown as unknown, never as absent |
+| No token in the netrc file | No call to Jira can be made | Refused, naming the netrc file and the expected `machine` entry for the site's host |
+| Jira rejects the token, expired or revoked | No call to Jira succeeds | Refused, naming the netrc file and host; the token is replaced there (§3.2). A report is shown as unknown |
 | A transition succeeds at the API layer but a workflow condition silently blocks the status change | The status is unchanged, though a comment made in the same call may still be saved | The write reads the issue back, refuses, and names the attempted and actual status ([failure-modes.md, *Jira silently blocks a transition*](failure-modes.md#jira-silently-blocks-a-transition)) |
 | A transition id doesn't correspond to an allowed transition from the current status | The POST fails with a 4xx | Visible to the caller; `lib/jira.py` looks the transition up by name immediately before, so this means the issue moved in between |
 | A key's project has no repo in `checkouts` on this Mac | There is nowhere to make the worktree | Refused, naming the project's remotes and `checkouts` (§7.0) |
 | A key's work is found in more than one repo | The command can't tell which repo holds it | Refused, naming each repo (§7.0) |
 | A `checkouts` path's remote is listed by no project | The checkout serves nothing | Reported as a config error, naming the path and its remote |
 | Two invocations start or finish one issue | Both would change the same worktree | A lock file per issue refuses the second |
-| A second claim on a held issue | Two would work or review one issue | Refused, naming who holds it |
+| A second claim on a held issue, in a personal repo | Two would work or review one issue | Refused, naming who holds it (§7.1) |
 | The Jira description is edited after `issue.md` is written | The ticks would overwrite the edit | `checklist.py` refuses any difference beyond box state, and keeps the file |
-| A round's drafts are still unsent at Done | Done would finish with review work unsent | Done refuses before it changes anything, and names them |
+| A draft is still unsent at Done | Done would remove the only copy | Done refuses before it changes anything, and names them |
 | A Done box is unticked at Done | The issue isn't finished | Done refuses before it changes anything, and names each box |
-| The provenance comment is missing, partial, stale or unreadable | CI can't prove the commit | The check fails, naming which; the next `pr` posts or updates the comment |
-| A review can't read the PR or the issue | It would judge without the record or the scope | It says so, never treating it as empty; Claude's review refuses the round when it can't read the PR |
+| The provenance comment is missing, partial, stale or unreadable, on a change with Python or JavaScript | CI can't prove the commit | The check fails, naming which; `pr` takes or restores the draft, checks it, posts and re-runs the check, or says to redraft (§7.2) |
+| A review can't read the PR or the issue | It would judge without the record or the scope | Claude's review says so, never treating it as empty, and refuses the round when it can't read the PR; a failed Copilot read is not announced (§7.2) |
 | The key in a commit message or PR title | Jira's GitHub integration links it in the issue's development panel | None; this is the intended mechanism (§7.2) |
 | No herdr server is running, with `frontEnd: herdr` | There is nowhere to show the issue | Start and Open refuse before they change anything, and say to run `herdr` (§7.1) |
 | A herdr server restarts | An issue's workspace can come back as plain shells | Open focuses it and prints how to close it and start over (§7.1) |
@@ -774,11 +842,11 @@ they share:
 | View | Shows |
 | --- | --- |
 | The picker and `plan list` | Next up in plan order, with each issue's project name (§7.6) |
-| `plan view <KEY>` | One issue: fields, open blockers, what it blocks, and its body or description |
+| `plan view <KEY>` | One issue: fields, open blockers, what it blocks, and its description |
 | The Issues view | Every issue in the issues file, in the plan window's Explorer, tinted orange or green from the pulses file (§7.1) |
 | `plan agents` | Every Claude session, with its issue key and state (§7.1) |
-| Jira's issue list, board, releases and issue page | Issues, their links, comments, reports, claims and development panel |
-| The pull request's page | Its records: scope notes, provenance comment, findings, dispositions, replies and checks (§3.1) |
+| Jira's issue list, board, releases and issue page | Issues, their links, comments and development panel, and in a personal repo their reports and claims |
+| The pull request's page | The change, its reviews and replies, and in a personal repo its PR records and checks (§3.1) |
 
 <a id="invariants"></a>
 
@@ -791,10 +859,11 @@ they share:
    in Jira: Start's move sets it in progress, and **nothing else in this tool changes an issue's
    status**; Done is structurally incapable of moving a Jira issue (§7.3, §7.4).
 3. Every outside system skuld's code reaches is reached through its port's adapter, and every call
-   to Jira through `lib/jira.py` (§6.2).
-4. `.tmp/` holds drafts only. The only copy of anything used or relied on about an issue or its
-   change is on a server, the PR or Jira (§3.1).
-5. The personal site holds no work content (§3).
+   to Jira through `lib/jira.py`, except `jira-get`'s read (§6.2).
+4. `.tmp/` holds drafts only. In a personal repo, the only copy of a record about a change that is
+   used or relied on is on a server, the PR or Jira (§3.1).
+5. The personal site holds no work content, and nothing sent to it or to a public pull request holds
+   work content or a local path (§3).
 6. A credential is kept only where §3.2 says, and CI's checks use none beyond the run's own token
    and read no Jira (§7.5).
 7. A page opens in the plan window's integrated browser through `showUrl()`, never through system
