@@ -27,6 +27,13 @@ is tabled: it stays unchanged so it can be taken up again ([§4](#alternatives))
 store rules of [ADR 0001](0001-file-ticket-store.md) as amended here
 ([§3.2](#adr-0001)).
 
+Superseded in part by [ADR 0007](0007-jira-is-the-tracker.md#supersedes), which makes Jira skuld's
+tracker. It supersedes the store as tracker ([§3.1](#tracker)), the adopted store rules, a web page
+for every ticket among them ([§3.2](#adr-0001)), the store's layout with `host:` ([§3.3](#layout)),
+writes and sync ([§3.4](#writes)), the server's ticket and review pages and its reading of the store
+([§3.5](#server)), and writing and reading `host:` ([§3.6](#links)). It leaves open whether a local
+server remains, with its dashboard ([§3.5](#server)), its links and DuckDB ([§3.7](#duckdb)).
+
 <a id="context"></a>
 
 ## 2. Context

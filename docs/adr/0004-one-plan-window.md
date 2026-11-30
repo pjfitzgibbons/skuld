@@ -4,7 +4,7 @@
 
 ## 1. Status
 
-Accepted. Replaces [ADR 0003](0003-native-desktops.md).
+Accepted. Replaces [ADR 0003](0003-native-desktops.md). Superseded in part by [ADR 0007](0007-jira-is-the-tracker.md#supersedes): the ticket store as a folder of the workspace and a store ticket in an editor tab no longer hold.
 
 <a id="context"></a>
 
