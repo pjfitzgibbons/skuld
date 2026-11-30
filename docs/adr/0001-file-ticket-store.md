@@ -6,6 +6,8 @@
 
 Accepted, amended by [ADR 0006](0006-the-ticket-store-is-skulds-tracker.md). ADR 0006 amends the layout to gain `points:`, `queries/` and `INDEX.md`, has `store.yml` name a key prefix and a list of repos, gives every ticket a web page, and drops the rule that the repo stays stdlib-only ([§3.2](0006-the-ticket-store-is-skulds-tracker.md#adr-0001)).
 
+Superseded in part by [ADR 0007](0007-jira-is-the-tracker.md#supersedes): Jira replaces the ticket store, so the store, its layout, `store.yml`, watcher, front matter and padded numbers, Done's close of a ticket and the review files in the store are superseded. Done never changing a Jira issue's status, Jira staying the work tracker, and one issue's work staying in one repo stand.
+
 <a id="context"></a>
 
 ## 2. Context
