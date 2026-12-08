@@ -1,0 +1,6 @@
+# Tabs Orca opens in each new worktree. The first tab is left for the agent:
+# the desktop create composer skips its command.
+defaultTabs:
+  - title: agent
+  - title: links
+    command: orca tab create --url https://peterfitzgibbons.atlassian.net/jira/projects --worktree active; orca tab create --url https://github.com/pjfitzgibbons/skuld/pulls --worktree active
